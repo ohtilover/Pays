@@ -28,8 +28,8 @@
 
 import crypto from 'crypto';
 
-const KV_URL            = process.env.KV_REST_API_URL;
-const KV_TOKEN          = process.env.KV_REST_API_TOKEN;
+const KV_URL            = process.env.STORAGE_KV_REST_API_URL || process.env.KV_REST_API_URL;   // new database (STORAGE) first, old name as backup
+const KV_TOKEN          = process.env.STORAGE_KV_REST_API_TOKEN || process.env.KV_REST_API_TOKEN;
 const MP_TOKEN          = process.env.MP_ACCESS_TOKEN;
 const MP_WEBHOOK_SECRET = process.env.MP_WEBHOOK_SECRET;
 

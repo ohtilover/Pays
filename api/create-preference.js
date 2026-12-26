@@ -9,8 +9,8 @@
 // from our own catalog in the database. This is the golden rule of online
 // payments: the server decides what things cost, never the client.
 
-const KV_URL   = process.env.KV_REST_API_URL;
-const KV_TOKEN = process.env.KV_REST_API_TOKEN;
+const KV_URL   = process.env.STORAGE_KV_REST_API_URL || process.env.KV_REST_API_URL;   // new database (STORAGE) first, old name as backup
+const KV_TOKEN = process.env.STORAGE_KV_REST_API_TOKEN || process.env.KV_REST_API_TOKEN;
 
 // Most units of one product a single order can have
 const MAX_QTY_PER_ITEM = 20;
