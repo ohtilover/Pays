@@ -13,8 +13,8 @@
 //   The webhook subtracts from current when an online order lands.
 //   She taps +/- in admin to adjust current when she sells in person.
 
-const KV_URL          = process.env.KV_REST_API_URL;
-const KV_TOKEN        = process.env.KV_REST_API_TOKEN;
+const KV_URL          = process.env.STORAGE_KV_REST_API_URL || process.env.KV_REST_API_URL;   // new database (STORAGE) first, old name as backup
+const KV_TOKEN        = process.env.STORAGE_KV_REST_API_TOKEN || process.env.KV_REST_API_TOKEN;
 const ADMIN_SECRET    = process.env.admin_secret;
 const EMPLOYEE_SECRET = process.env.EMPLOYEE_SECRET;
 

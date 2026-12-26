@@ -8,8 +8,8 @@
 // This is how every real business intelligence tool works —
 // it pulls from multiple sources and presents a single view.
 
-const KV_URL       = process.env.KV_REST_API_URL;
-const KV_TOKEN     = process.env.KV_REST_API_TOKEN;
+const KV_URL       = process.env.STORAGE_KV_REST_API_URL || process.env.KV_REST_API_URL;   // new database (STORAGE) first, old name as backup
+const KV_TOKEN     = process.env.STORAGE_KV_REST_API_TOKEN || process.env.KV_REST_API_TOKEN;
 const ADMIN_SECRET = process.env.admin_secret;
 
 async function kv(command, ...args) {

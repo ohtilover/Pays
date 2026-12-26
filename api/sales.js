@@ -14,8 +14,8 @@
 // If you only stored totals, those questions are impossible to answer.
 // Square, Toast, Shopify — they all do this.
 
-const KV_URL          = process.env.KV_REST_API_URL;
-const KV_TOKEN        = process.env.KV_REST_API_TOKEN;
+const KV_URL          = process.env.STORAGE_KV_REST_API_URL || process.env.KV_REST_API_URL;   // new database (STORAGE) first, old name as backup
+const KV_TOKEN        = process.env.STORAGE_KV_REST_API_TOKEN || process.env.KV_REST_API_TOKEN;
 const ADMIN_SECRET    = process.env.admin_secret;
 const EMPLOYEE_SECRET = process.env.EMPLOYEE_SECRET;
 

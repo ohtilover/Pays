@@ -21,8 +21,8 @@
 
 const ADMIN_SECRET    = process.env.admin_secret;
 const EMPLOYEE_SECRET = process.env.EMPLOYEE_SECRET;
-const KV_URL          = process.env.KV_REST_API_URL;
-const KV_TOKEN        = process.env.KV_REST_API_TOKEN;
+const KV_URL          = process.env.STORAGE_KV_REST_API_URL || process.env.KV_REST_API_URL;   // new database (STORAGE) first, old name as backup
+const KV_TOKEN        = process.env.STORAGE_KV_REST_API_TOKEN || process.env.KV_REST_API_TOKEN;
 
 const MAX_FAILS      = 10;
 const WINDOW_SECONDS = 15 * 60;
