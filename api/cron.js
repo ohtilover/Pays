@@ -11,7 +11,7 @@
 // HOW VERCEL RUNS THIS:
 // Vercel reads vercel.json for a "crons" config. It calls this URL
 // at the specified schedule, just like a regular HTTP request.
-// The function checks a secret token to make sure it's really Vercel calling.
+// The function checks the CRON_SECRET token to make sure it's really Vercel calling.
 //
 // CRON SCHEDULE FORMAT: "0 15 * * *"
 //   0   = minute 0
@@ -21,15 +21,21 @@
 //   *   = every day of week
 // Translation: "run at 15:00 UTC every day" = 9:00 AM CST
 
-const KV_URL       = process.env.KV_REST_API_URL;
-const KV_TOKEN     = process.env.KV_REST_API_TOKEN;
 const ADMIN_SECRET = process.env.admin_secret;
+const CRON_SECRET  = process.env.CRON_SECRET;
 
 export default async function handler(req, res) {
-    // Vercel passes CRON_SECRET as a bearer token to verify it's a legit cron call
-    // We reuse ADMIN_SECRET here for simplicity
+    // Vercel sends "Authorization: Bearer <CRON_SECRET>" on every cron call,
+    // but ONLY if a CRON_SECRET env var exists in the project.
+    // The old code compared against admin_secret, which Vercel never sends,
+    // so every scheduled run got 401 and stock never reset.
+    // We still accept admin_secret so the owner can trigger a reset by hand.
     const token = (req.headers['authorization'] || '').replace('Bearer ', '').trim();
-    if (token !== ADMIN_SECRET) {
+    const allowed = token && (
+        (CRON_SECRET  && token === CRON_SECRET) ||
+        (ADMIN_SECRET && token === ADMIN_SECRET)
+    );
+    if (!allowed) {
         return res.status(401).json({ ok: false, error: 'Unauthorized' });
     }
 
@@ -45,7 +51,11 @@ export default async function handler(req, res) {
             body: JSON.stringify({ action: 'reset_all' }),
         });
 
-        const data = await resetRes.json();
+        const data = await resetRes.json().catch(() => ({}));
+        if (!resetRes.ok || !data.ok) {
+            // Report the failure so it shows as failed in Vercel > Cron Jobs
+            throw new Error(data.error || `Stock reset returned ${resetRes.status}`);
+        }
 
         console.log(`[CRON] Daily stock reset complete. ${data.reset} products reset.`);
         return res.status(200).json({

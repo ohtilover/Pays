@@ -19,6 +19,16 @@ const KV_URL       = process.env.KV_REST_API_URL;
 const KV_TOKEN     = process.env.KV_REST_API_TOKEN;
 const ADMIN_SECRET = process.env.admin_secret;
 
+// Allowed photo types and the file extension for each
+const ALLOWED_TYPES = {
+    'image/jpeg': 'jpg',
+    'image/jpg':  'jpg',
+    'image/png':  'png',
+    'image/webp': 'webp',
+};
+// Vercel functions reject request bodies over 4.5 MB anyway
+const MAX_BYTES = 4 * 1024 * 1024;
+
 async function kvSet(key, value) {
     const res = await fetch(KV_URL, {
         method:  'POST',
@@ -60,13 +70,26 @@ export default async function handler(req, res) {
             chunks.push(chunk);
         }
         const buffer      = Buffer.concat(chunks);
-        const contentType = req.headers['content-type'] || 'image/jpeg';
+        const contentType = (req.headers['content-type'] || 'image/jpeg').split(';')[0].trim().toLowerCase();
+
+        // Only real photos, and not huge ones. The file extension follows the type.
+        const ext = ALLOWED_TYPES[contentType];
+        if (!ext) {
+            return res.status(400).json({ ok: false, error: 'Solo se aceptan fotos JPG, PNG o WEBP' });
+        }
+        if (!buffer.length) {
+            return res.status(400).json({ ok: false, error: 'Archivo vacío' });
+        }
+        if (buffer.length > MAX_BYTES) {
+            return res.status(400).json({ ok: false, error: 'La foto pesa más de 4 MB' });
+        }
 
         // ── STEP 2: Upload to Vercel Blob ─────────────────────────────────
         // 'put' stores the file and returns a public URL.
         // The filename includes the product ID so we can identify it later.
         // 'access: public' means anyone can view it — correct for product photos.
-        const filename = `products/${productId}-${Date.now()}.jpg`;
+        const safeId   = String(productId).replace(/[^a-z0-9-]/gi, '');
+        const filename = `products/${safeId}-${Date.now()}.${ext}`;
         const blob = await put(filename, buffer, {
             access:      'public',
             contentType: contentType,

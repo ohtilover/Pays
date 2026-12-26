@@ -45,7 +45,6 @@ export default async function handler(req, res) {
             }
 
             // Fetch all order values
-            const pipeline = keys.map(key => ['GET', key]);
             const results  = await Promise.all(
                 keys.map(key => kv('GET', key))
             );
@@ -75,6 +74,7 @@ export default async function handler(req, res) {
 
         try {
             const raw   = await kv('GET', `orders:${paymentId}`);
+            if (!raw) return res.status(404).json({ ok: false, error: 'Pedido no encontrado' });
             const order = JSON.parse(raw);
             order.status_label = status;
             await kv('SET', `orders:${paymentId}`, JSON.stringify(order));
