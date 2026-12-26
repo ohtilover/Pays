@@ -1024,13 +1024,17 @@
             const data = await res.json();
 
             if (!data.ok || !data.checkoutUrl) {
-                throw new Error(data.error || 'No se pudo crear el pago');
+                const e = new Error(data.error || 'No se pudo crear el pago');
+                // 400/409/503 carry a message written for the customer
+                // (e.g. "Solo quedan 2 de Pay de queso hoy")
+                if (res.status < 500 || res.status === 503) e.userMessage = data.error;
+                throw e;
             }
 
             // Save order to sessionStorage so success page can read it
             sessionStorage.setItem('pendingOrder', JSON.stringify({
                 items:  items,
-                total:  getTotal(),
+                total:  data.total ?? getTotal(),
                 date:   dateLabel,
             }));
 
@@ -1041,7 +1045,7 @@
             btn.disabled = false;
             btnLabel.textContent = 'Pagar pedido';
             btn.style.opacity = '1';
-            alert('Hubo un problema al procesar el pago. Intenta de nuevo.');
+            alert(err.userMessage || 'Hubo un problema al procesar el pago. Intenta de nuevo.');
             console.error(err);
         }
     }
@@ -1268,13 +1272,28 @@
         try {
             const res  = await fetch('/api/products');
             const data = await res.json();
-            if (!data.ok) return;
+            if (!data.ok) throw new Error(data.error || 'catalog error');
             catalogProducts = data.products;
             ALL_PRODUCTS = catalogProducts.map(p => ({ id: p.id, name: p.name }));
             renderMenu();
         } catch (e) {
-            console.warn('Could not load catalog');
+            console.warn('Could not load catalog', e);
+            showMenuUnavailable();
         }
+    }
+
+    // Shown instead of a blank page when the menu can't load
+    function showMenuUnavailable() {
+        const container = document.getElementById('menu-catalog');
+        if (!container) return;
+        container.innerHTML = `
+            <div style="text-align:center;padding:40px 20px;color:rgba(42,26,53,0.6);">
+                <div style="font-size:32px;margin-bottom:10px;">🥧</div>
+                <p style="font-size:14px;font-weight:600;margin-bottom:6px;">El menú no está disponible ahora</p>
+                <p style="font-size:13px;margin-bottom:16px;">Pídenos por WhatsApp y con gusto te atendemos.</p>
+                <a href="https://wa.me/524613504042" target="_blank" rel="noopener"
+                   style="display:inline-block;background:#25D366;color:white;font-weight:700;font-size:14px;border-radius:12px;padding:12px 22px;text-decoration:none;">Pedir por WhatsApp</a>
+            </div>`;
     }
 
     function renderMenu() {
@@ -1713,7 +1732,12 @@
             });
             const data = await res.json();
 
-            if (!data.ok || !data.orders.length) {
+            if (!data.ok) {
+                list.innerHTML = `<div style="text-align:center;padding:32px;color:#b03a3a;font-size:12px;">Error al cargar pedidos${data.error === 'Unauthorized' ? ' (sin permiso)' : ''}</div>`;
+                return;
+            }
+
+            if (!data.orders.length) {
                 list.innerHTML = `
                     <div style="text-align:center;padding:48px 24px;color:rgba(42,26,53,0.35);">
                         <div style="font-size:32px;margin-bottom:8px;">🧺</div>

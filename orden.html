@@ -271,33 +271,64 @@
     const errorEl   = document.getElementById('error');
     const contentEl = document.getElementById('content');
 
+    // How polling works:
+    // - every 15 seconds we ask the server for the latest status
+    // - if the order isn't found yet, the payment is probably still being
+    //   confirmed (MercadoPago tells us a few seconds after the redirect),
+    //   so we show "Confirmando tu pago..." and keep trying for ~2 minutes
+    // - once the order is "listo" there's nothing more to wait for: stop
+    const POLL_MS          = 15000;
+    const MAX_NOT_FOUND    = 8;   // 8 x 15 s = 2 minutes
+    let notFoundCount      = 0;
+    let pollTimer          = null;
+
     if (!orderId) {
         loadingEl.style.display = 'none';
         errorEl.style.display   = 'block';
     } else {
         fetchStatus();
-        // Poll every 15 seconds for live updates
-        setInterval(fetchStatus, 15000);
+        pollTimer = setInterval(fetchStatus, POLL_MS);
+    }
+
+    function stopPolling() {
+        if (pollTimer) clearInterval(pollTimer);
+        pollTimer = null;
+        const note = document.querySelector('.footer-note');
+        if (note) note.innerHTML = 'Guarda este link para revisar tu pedido mas tarde.';
     }
 
     async function fetchStatus() {
         try {
-            const res  = await fetch(`/api/order-status?id=${orderId}`);
+            const res  = await fetch(`/api/order-status?id=${encodeURIComponent(orderId)}`);
             const data = await res.json();
 
             if (!data.ok) {
+                if (res.status === 404 && notFoundCount < MAX_NOT_FOUND && contentEl.style.display !== 'block') {
+                    notFoundCount++;
+                    loadingEl.style.display = 'block';
+                    errorEl.style.display   = 'none';
+                    const p = loadingEl.querySelector('p');
+                    if (p) p.textContent = 'Confirmando tu pago...';
+                    return;
+                }
+                // Already showing the order: keep it on screen, try again next time
+                if (contentEl.style.display === 'block') return;
                 loadingEl.style.display = 'none';
                 errorEl.style.display   = 'block';
+                stopPolling();
                 return;
             }
 
             render(data);
+            if (data.status === 'listo') stopPolling();
 
             loadingEl.style.display = 'none';
             errorEl.style.display   = 'none';
             contentEl.style.display = 'block';
 
         } catch (e) {
+            // Network hiccup: if the order is already on screen, leave it there
+            if (contentEl.style.display === 'block') return;
             loadingEl.style.display = 'none';
             errorEl.style.display   = 'block';
         }

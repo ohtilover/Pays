@@ -82,6 +82,19 @@
             width: 100%;
             box-shadow: 0 2px 12px rgba(37,211,102,0.25);
         }
+        .track-btn {
+            display: block;
+            background: #9B6DC5;
+            color: white;
+            font-weight: 700;
+            font-size: 14px;
+            border-radius: 12px;
+            padding: 14px 24px;
+            text-decoration: none;
+            margin: 0 auto 8px;
+            max-width: 320px;
+            width: 100%;
+        }
         .back-btn {
             display: block;
             margin: 12px auto 0;
@@ -117,6 +130,8 @@
             <span class="detail-value" id="val-ref"></span>
         </div>
     </div>
+
+    <a id="track-btn" href="#" class="track-btn" style="display:none;">Ver mi pedido</a>
 
     <a id="wa-confirm" href="#" class="wa-btn" style="display:none;">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width:18px;height:18px;flex-shrink:0;">
@@ -156,6 +171,17 @@
             document.getElementById('val-ref').textContent = `#${paymentId}`;
         }
 
+        // Link to the order tracking page, so the customer can check
+        // when their order is being made and when it's ready
+        const trackUrl = paymentId
+            ? `${window.location.origin}/orden.html?id=${encodeURIComponent(paymentId)}`
+            : null;
+        if (trackUrl) {
+            const trackBtn = document.getElementById('track-btn');
+            trackBtn.href = trackUrl;
+            trackBtn.style.display = 'block';
+        }
+
         // Build WhatsApp confirmation message
         const waBtn = document.getElementById('wa-confirm');
         waBtn.style.display = 'flex';
@@ -169,6 +195,7 @@
         if (savedOrder.total) msg += `\n*Total pagado: MX$${savedOrder.total}*\n`;
         if (savedOrder.date)  msg += `📅 Fecha: ${savedOrder.date}\n`;
         if (paymentId)        msg += `\nReferencia de pago: #${paymentId}`;
+        if (trackUrl)         msg += `\nSeguimiento: ${trackUrl}`;
 
         waBtn.href = `https://wa.me/524613504042?text=${encodeURIComponent(msg)}`;
 
